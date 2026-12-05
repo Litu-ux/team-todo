@@ -1,36 +1,126 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Team To-Do
 
-## Getting Started
+A simple, mobile-first shared to-do list for small teams: **add a task, set a due date, assign it to a teammate, mark it done.**
+It runs as a web app (installable PWA) and as an Android app, from one codebase. The product brief and UI rules live in [`CLAUDE.md`](./CLAUDE.md).
 
-First, run the development server:
+| | |
+|---|---|
+| **Web** | Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · TanStack Query · Framer Motion · Vaul · date-fns |
+| **Backend** | Supabase: Postgres, Auth (magic link + Google), Row Level Security, Realtime. Optional: without it the app runs in demo mode |
+| **Android** | Capacitor 9. The APK is built automatically by GitHub Actions |
+| **Tests** | Vitest (logic, 3 time zones) · Playwright on iPhone 14 + Pixel 7 viewports · axe WCAG 2.1 AA · offline check |
+
+---
+
+## Install the Android test app
+
+Every push to `main` builds a new APK (see [`.github/workflows/android.yml`](.github/workflows/android.yml)).
+
+1. On your Android phone, sign in to GitHub in the browser and open this repository's **Releases** page (`https://github.com/Litu-ux/team-todo/releases`). Because the repository is private you must be signed in. In the GitHub mobile app: repository → **Releases**.
+2. Open the latest **Test build 1.0.N** and tap `team-todo-1.0.N.apk` to download it.
+3. Open the downloaded file. If Android asks, allow your browser (or Files app) to **install unknown apps**, then tap **Install**.
+4. Open **Team To-Do**. Sign in with any name and join the sample team with code **`DESIGN`**.
+
+New builds install over the old one (same signing key, higher version number), and your data is kept.
+
+> The test APK runs in **demo mode**: all data is stored on the phone only, so teammates on other phones won't see your tasks. Connect Supabase (below) for real multi-device sync. Uninstalling the app deletes its data.
+
+If a build fails, open the **Actions** tab, select the failed run, and read the red step. You can re-run it with **Run workflow**.
+
+---
+
+## Run it on your computer
+
+Requires Node.js 22+ (Node 24+ for the Capacitor commands).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With no environment variables the app runs in **demo mode**: a full on-device backend (localStorage) with a seeded team, code **`DESIGN`**. Tips:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Open two tabs to see realtime updates.
+- **Settings → Demo mode → Be Ana** lets you act as a teammate and assign tasks to yourself (that's how the "new" badge appears).
+- **Settings → Reset demo data** starts over.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Connect Supabase (production)
 
-## Learn More
+1. Create a Supabase project.
+2. In the SQL editor run, in order:
+   - `supabase/migrations/0001_init.sql`: tables, triggers, `create_team` / `join_team`, Row Level Security, Realtime
+   - `supabase/migrations/0002_delete_account.sql`: in-app account deletion
+3. **Auth → Providers:** enable Email (magic link) and optionally Google. Add your site URL + `/tasks` to the redirect URLs.
+4. Copy `.env.example` to `.env.local` and fill in:
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The app switches to Supabase automatically when both are set. For the Android build, add the same two values as **repository secrets** and pass them as `env:` to the "Build the web app" step in the workflow. The anon key is designed to be public: security comes from RLS.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Android development
 
-## Deploy on Vercel
+```bash
+npm run android:sync   # static build -> out/ -> copied into android/
+npm run android:open   # open in Android Studio, then Run ▶ on a phone or emulator
+npm run android:apk    # build the debug APK locally (needs Android SDK + JDK 21)
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- App id `com.mutaherhossain.teamtodo`. Icons and splash are in `android/app/src/main/res`.
+- Debug builds are signed with the committed `android/app/debug.keystore` (the standard public Android debug credentials) so each build can update the previous one. **For Google Play, create a private upload key and never commit it.**
+- The hardware back button closes an open sheet first, then goes back (`features/app/native-bridge.tsx`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Legal & support pages
+
+| Page | Path | Purpose |
+|---|---|---|
+| Privacy Policy | `/privacy` | What is stored, why, retention, rights. Required by Google Play |
+| Terms of Use | `/terms` | Acceptable use, test builds, liability |
+| Help & Support | `/support` | FAQ, contact, and **how to delete your account and data** (Play's data-deletion requirement) |
+| About | `/about` | Version and open-source licences |
+
+They're linked from the sign-in screen and Settings. **Before sharing outside your test group:** put your contact email in [`lib/site.ts`](lib/site.ts) (it shows a placeholder until then) and have the texts reviewed for your situation; they are a solid starting point, not legal advice. Settings → **Delete account** deletes the account in the app.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run build && npm start` | Production web build (service worker only in production) |
+| `npm run build:demo` | Static export to `out/` (any static host, and the Android app) |
+| `npm test` / `npm run test:tz` | Unit tests / the same in Dhaka, Los Angeles and Kiritimati time zones |
+| `npm run test:e2e` | Playwright flows, accessibility, offline and legal-page tests |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
+
+## Project map
+
+```
+app/
+  (auth)/sign-in, onboarding        sign in · create or join a team
+  (app)/tasks, team, settings       the three tabs (layout = bottom tab bar + auth guard)
+  (legal)/privacy, terms, support, about
+  join/                             invite links: /join?code=XXXX
+components/                         Sheet, TaskRow, pickers, toast, legal page layout, ui.tsx
+features/
+  data/                             Repository interface + demo (local) and Supabase backends
+  tasks/                            api.ts (typed hooks, optimistic mutations), sheets, badge
+  app/                              app context, team switcher, Android bridge
+  onboarding/                       3-step tour
+lib/                                dates.ts, parse.ts, site.ts (legal details), storage, types
+supabase/migrations/                schema, RLS, account deletion
+android/                            Capacitor Android project
+tests/e2e/                          Playwright specs
+.github/workflows/android.yml       builds and releases the APK
+```
+
+## Design notes
+
+- **Dates:** `due_date` is a calendar date and `due_time` is stored separately, so "Today" never drifts across time zones.
+- **Optimistic UI:** every change shows immediately and rolls back with a message if the server rejects it. Offline changes are retried when back online.
+- **Security:** all access rules are in Postgres RLS. Members only see their own teams, only owners remove people, and assignees must be team members (checked by a trigger).
+
+---
+
+© 2026 Mutaher Hossain. All rights reserved. Private repository.
