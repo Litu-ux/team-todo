@@ -3,6 +3,10 @@
 A simple, mobile-first shared to-do list for small teams: **add a task, set a due date, assign it to a teammate, mark it done.**
 It runs as a web app (installable PWA) and as an Android app, from one codebase. The product brief and UI rules live in [`CLAUDE.md`](./CLAUDE.md).
 
+### [Download the latest Android APK](https://github.com/Litu-ux/team-todo/releases/latest)
+
+Open the link on your Android phone while signed in to GitHub, tap the `.apk` file and install it ([step-by-step guide](#install-the-android-test-app)). A new build is published automatically after every push to `main`.
+
 | | |
 |---|---|
 | **Web** | Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · TanStack Query · Framer Motion · Vaul · date-fns |
@@ -16,7 +20,7 @@ It runs as a web app (installable PWA) and as an Android app, from one codebase.
 
 Every push to `main` builds a new APK (see [`.github/workflows/android.yml`](.github/workflows/android.yml)).
 
-1. On your Android phone, sign in to GitHub in the browser and open this repository's **Releases** page (`https://github.com/Litu-ux/team-todo/releases`). Because the repository is private you must be signed in. In the GitHub mobile app: repository → **Releases**.
+1. On your Android phone, sign in to GitHub in the browser and open **[the latest release](https://github.com/Litu-ux/team-todo/releases/latest)** (all builds: [Releases](https://github.com/Litu-ux/team-todo/releases)). Because the repository is private you must be signed in. In the GitHub mobile app: repository → **Releases**.
 2. Open the latest **Test build 1.0.N** and tap `team-todo-1.0.N.apk` to download it.
 3. Open the downloaded file. If Android asks, allow your browser (or Files app) to **install unknown apps**, then tap **Install**.
 4. Open **Team To-Do**. Sign in with any name and join the sample team with code **`DESIGN`**.
